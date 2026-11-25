@@ -13,6 +13,20 @@ export async function POST(request) {
     const body = await request.json();
     const { billing, line_items } = body;
 
+    const physicalItems = (line_items || []).filter(
+      (item) => !item.isHouseSubscription && Number.isFinite(Number(item.id))
+    );
+    const subItems = (line_items || []).filter((item) => item.isHouseSubscription);
+
+    // If order only contains virtual House Subscriptions, confirm locally
+    if (physicalItems.length === 0 && subItems.length > 0) {
+      return NextResponse.json({
+        id: `SUB-${Date.now()}`,
+        status: 'completed',
+        subscriptions: subItems.map((s) => s.house),
+      });
+    }
+
     // WooCommerce REST API endpoint for orders
     const url = `${storeUrl}/wp-json/wc/v3/orders?consumer_key=${consumerKey}&consumer_secret=${consumerSecret}`;
     
@@ -27,10 +41,23 @@ export async function POST(request) {
         set_paid: false,
         billing: billing,
         shipping: billing, // Using billing as shipping for simplicity
-        line_items: line_items.map(item => ({
-          product_id: item.id,
-          quantity: item.quantity
-        }))
+        line_items: physicalItems.map(item => ({
+          product_id: Number(item.id),
+          ...(item.variationId ? { variation_id: Number(item.variationId) } : {}),
+          quantity: item.quantity,
+          meta_data: [
+            ...(item.selectedColor ? [{ key: 'Color', value: item.selectedColor }] : []),
+            ...(item.selectedSize ? [{ key: 'Size', value: item.selectedSize }] : []),
+          ],
+        })),
+        ...(subItems.length > 0
+          ? {
+              fee_lines: subItems.map((s) => ({
+                name: s.name || `${s.house} House Subscription`,
+                total: '299',
+              })),
+            }
+          : {}),
       }),
     });
 

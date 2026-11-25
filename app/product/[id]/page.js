@@ -1,21 +1,49 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
-import { useCart } from "../../context/CartContext";
+import { useCart, HOUSE_CONFIG } from "../../context/CartContext";
+import { AnimatePresence, motion } from "framer-motion";
+
+const COLOR_MAP = {
+  black: "#111111",
+  white: "#f5f5f5",
+  blue: "#2563eb",
+  red: "#dc2626",
+  green: "#16a34a",
+  purple: "#9333ea",
+  yellow: "#eab308",
+  orange: "#ea580c",
+  pink: "#ec4899",
+  grey: "#6b7280",
+  gray: "#6b7280",
+};
+
+const formatSizeLabel = (size) => {
+  const s = (size || "").toLowerCase();
+  if (s.includes("double extra large") || s === "xxl") return "XXL";
+  if (s.includes("extra large") || s === "xl") return "XL";
+  if (s === "large" || s === "l") return "L";
+  if (s === "medium" || s === "m") return "M";
+  if (s === "small" || s === "s") return "S";
+  return size;
+};
 
 export default function ProductPage() {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
-  const { addToCart } = useCart();
+  const { addToCart, addHouseSubscription, isHouseSubscribed } = useCart();
 
   // Gallery & Configurator states
   const [selectedImg, setSelectedImg] = useState(0);
-  const [purchaseModel, setPurchaseModel] = useState("subscribe"); // "subscribe" maps to Join House, default selected!
+  const [selectedColor, setSelectedColor] = useState(null);
+  const [selectedSize, setSelectedSize] = useState(null);
+  const [purchaseModel, setPurchaseModel] = useState("subscribe");
   const [added, setAdded] = useState(false);
+  const dragStartX = useRef(null);
 
   // House Membership States
   const [userHouse, setUserHouse] = useState(null);
@@ -37,6 +65,8 @@ export default function ProductPage() {
         const res = await fetch(`/api/product/${id}`);
         const data = await res.json();
         setProduct(data);
+        if (data?.colors?.length) setSelectedColor(data.colors[0]);
+        if (data?.sizes?.length) setSelectedSize(data.sizes[0]);
       } catch (err) {
         console.error("Error fetching WooCommerce product:", err);
       } finally {
@@ -62,55 +92,34 @@ export default function ProductPage() {
     </div>
   );
 
-  // 1. Determine Product's Parent House Classification (Datura is Blue!)
-  const nameUpper = (product.name || "").toUpperCase();
-  const typeUpper = (product.type || "").toUpperCase();
-  let productHouse = "DATURA"; 
-  let houseColor = "#00f0ff"; // Vibrant electric cyber blue!
-  let houseEmoji = "🧘";
+  // 1. Determine Product's Parent House Classification
+  const productHouse = (product.house || "DATURA").toUpperCase();
+  const houseCfg = HOUSE_CONFIG[productHouse] || HOUSE_CONFIG.DATURA;
+  const houseColor = houseCfg.color;
+  const houseEmoji = houseCfg.emoji;
 
-  if (nameUpper.includes("IBOGA") || typeUpper.includes("IBOGA")) {
-    productHouse = "IBOGA";
-    houseColor = "#9b51e0"; // Deep space purple
-    houseEmoji = "👁️";
-  } else if (nameUpper.includes("PEYOTE") || typeUpper.includes("PEYOTE")) {
-    productHouse = "PEYOTE";
-    houseColor = "#f2c94c"; // Warm amber gold
-    houseEmoji = "🌵";
-  } else if (nameUpper.includes("AYAHUASCA") || typeUpper.includes("AYAHUASCA")) {
-    productHouse = "AYAHUASCA";
-    houseColor = "#27ae60"; // Jungle green
-    houseEmoji = "🌿";
-  } else if (nameUpper.includes("KAVA") || typeUpper.includes("KAVA")) {
-    productHouse = "KAVA";
-    houseColor = "#2f80ed"; // Electric blue
-    houseEmoji = "🌊";
-  } else if (nameUpper.includes("MARS") || nameUpper.includes("ENERGY")) {
-    productHouse = "DATURA"; // Make Gummies map to Datura blue
-    houseColor = "#00f0ff";
-    houseEmoji = "⚡";
-  } else if (nameUpper.includes("MOON") || nameUpper.includes("CALM")) {
-    productHouse = "DATURA"; // Make Gummies map to Datura blue
-    houseColor = "#00f0ff";
-    houseEmoji = "🌙";
-  }
+  // 2. Check House Subscription state
+  const isHouseHolder = isHouseSubscribed(productHouse);
 
-  // 2. Check Faction Loyalty membership state
-  const isHouseHolder = userHouse === productHouse;
+  // 3. Match selected variation (for color-specific image and price)
+  const matchedVariation = (product.variations || []).find(
+    (v) =>
+      (!v.color || !selectedColor || v.color.toLowerCase() === selectedColor.toLowerCase()) &&
+      (!v.size || !selectedSize || v.size.toLowerCase() === selectedSize.toLowerCase())
+  ) || (product.variations || []).find(
+    (v) => v.color && selectedColor && v.color.toLowerCase() === selectedColor.toLowerCase()
+  ) || null;
 
-  // 3. Price Dynamic Calculation System
-  const rawPriceStr = product.price || "₹0";
+  // 4. Price Dynamic Calculation System
+  const rawPriceStr = matchedVariation?.price || product.price || "₹0";
   const currencySymbol = rawPriceStr.includes("₹") ? "₹" : rawPriceStr.includes("$") ? "$" : "";
   const basePriceRawNumeric = parseFloat(rawPriceStr.replace(/[^\d.]/g, "")) || 0;
 
-  // Price calculations based on instructions:
-  // - Join House option: 20% discount today -> base * 0.8
+  // Join House option: 20% discount today -> base * 0.8
   const joinHousePrice = Math.round(basePriceRawNumeric * 0.8);
-  
-  // - One-Time option: 10% discount if already a house holder, otherwise full MRP
-  const oneTimePrice = isHouseHolder 
-    ? Math.round(basePriceRawNumeric * 0.9) 
-    : basePriceRawNumeric;
+
+  // One-Time option: 10% discount if already a house holder, otherwise full MRP
+  const oneTimePrice = isHouseHolder ? Math.round(basePriceRawNumeric * 0.9) : basePriceRawNumeric;
 
   const activeDisplayPrice = purchaseModel === "subscribe" ? joinHousePrice : oneTimePrice;
 
@@ -118,28 +127,31 @@ export default function ProductPage() {
     return `${currencySymbol}${val.toLocaleString()}`;
   };
 
+  // Gallery is always the 3 product images: primary image changes with color, the other 2 stay the same
+  const primaryImage = matchedVariation?.image || product.images?.[0] || product.image;
+  const galleryImages = [primaryImage, ...(product.images || []).slice(1)].filter(Boolean);
+
   const handleAddToCart = () => {
-    const purchaseLabelText = purchaseModel === "subscribe" 
-      ? `Joined ${productHouse} House` 
-      : "Continued without House";
-    const itemToAdd = {
-      id: `${product.id}-${purchaseModel}`,
+    const purchaseLabelText =
+      purchaseModel === "subscribe"
+        ? `Joined ${productHouse} House`
+        : "Continued without House";
+
+    addToCart({
+      ...product,
+      productId: product.id,
+      variationId: matchedVariation?.id || null,
+      selectedColor,
+      selectedSize,
       name: `${product.name} (${purchaseLabelText})`,
       price: formatCurrency(activeDisplayPrice),
-      image: product.images?.[0] || product.image,
-      emoji: "🛸"
-    };
-    addToCart(itemToAdd);
+      image: primaryImage,
+      isSubscription: purchaseModel === "subscribe",
+      emoji: "🛸",
+    });
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };
-
-  const galleryImages = [
-    product.images?.[0] || product.image || "/Ayahuasca House.webp",
-    product.images?.[1] || "/ufo-gummy-close.png",
-    product.images?.[2] || "/Peyote House.webp",
-    product.images?.[3] || "/Iboga House.webp"
-  ];
 
   return (
     <main style={{ background: "var(--bg)", minHeight: "100vh", color: "var(--text)", transition: "background 0.5s ease" }}>
@@ -472,9 +484,37 @@ export default function ProductPage() {
           )}
 
           <div className="standard-gallery-wrapper">
-            {/* Primary Showcase Box */}
-            <div className="primary-showcase-box">
-              <img src={galleryImages[selectedImg]} alt={product.name} />
+            {/* Primary Showcase Box (Mouse Drag & Touch Swipe + Blur Transition) */}
+            <div
+              className="primary-showcase-box"
+              onPointerDown={(e) => { dragStartX.current = e.clientX; }}
+              onPointerUp={(e) => {
+                if (dragStartX.current === null || galleryImages.length <= 1) return;
+                const deltaX = e.clientX - dragStartX.current;
+                dragStartX.current = null;
+                if (Math.abs(deltaX) > 30) {
+                  setSelectedImg((prev) =>
+                    deltaX < 0
+                      ? (prev + 1) % galleryImages.length
+                      : (prev - 1 + galleryImages.length) % galleryImages.length
+                  );
+                }
+              }}
+              onPointerCancel={() => { dragStartX.current = null; }}
+              style={{ touchAction: "pan-y", cursor: galleryImages.length > 1 ? "grab" : "default", userSelect: "none" }}
+            >
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={galleryImages[selectedImg] || galleryImages[0]}
+                  src={galleryImages[selectedImg] || galleryImages[0]}
+                  alt={product.name}
+                  draggable={false}
+                  initial={{ opacity: 0, filter: "blur(10px)", scale: 1.03 }}
+                  animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
+                  exit={{ opacity: 0, filter: "blur(10px)", scale: 0.98 }}
+                  transition={{ duration: 0.25, ease: "easeInOut" }}
+                />
+              </AnimatePresence>
 
               {/* Dynamic Concentric Faction Badge */}
               <div className="rotating-badge-container">
@@ -509,9 +549,82 @@ export default function ProductPage() {
             </p>
           </div>
 
+          {/* Color & Size Variant Selectors */}
+          {(product.colors?.length > 0 || product.sizes?.length > 0) && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem", padding: "1rem", border: "1px solid var(--border)", borderRadius: "8px", background: "rgba(255,255,255,0.02)" }}>
+              {product.colors?.length > 0 && (
+                <div>
+                  <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.78rem", color: "var(--muted)", marginBottom: "0.5rem", fontWeight: 700 }}>
+                    COLOR: <span style={{ color: "var(--text)" }}>{selectedColor}</span>
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                    {product.colors.map((color) => {
+                      const isSelected = selectedColor === color;
+                      const hex = COLOR_MAP[color.toLowerCase()] || "#888";
+                      return (
+                        <button
+                          key={color}
+                          type="button"
+                          title={color}
+                          onClick={() => {
+                            setSelectedColor(color);
+                            setSelectedImg(0);
+                          }}
+                          style={{
+                            width: "28px",
+                            height: "28px",
+                            borderRadius: "50%",
+                            background: hex,
+                            border: isSelected ? `2px solid ${houseColor}` : "1px solid rgba(255,255,255,0.35)",
+                            boxShadow: isSelected ? `0 0 0 2px var(--bg), 0 0 0 4px ${houseColor}` : "none",
+                            cursor: "pointer",
+                            padding: 0,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {product.sizes?.length > 0 && (
+                <div>
+                  <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.78rem", color: "var(--muted)", marginBottom: "0.5rem", fontWeight: 700 }}>
+                    SIZE: <span style={{ color: "var(--text)" }}>{selectedSize}</span>
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                    {product.sizes.map((size) => {
+                      const isSelected = selectedSize === size;
+                      return (
+                        <button
+                          key={size}
+                          type="button"
+                          onClick={() => setSelectedSize(size)}
+                          style={{
+                            padding: "0.45rem 0.9rem",
+                            borderRadius: "4px",
+                            fontFamily: "'Space Mono', monospace",
+                            fontSize: "0.8rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            background: isSelected ? houseColor : "rgba(255,255,255,0.05)",
+                            color: isSelected ? "#000" : "var(--text)",
+                            border: isSelected ? `1px solid ${houseColor}` : "1px solid rgba(255,255,255,0.2)",
+                          }}
+                        >
+                          {formatSizeLabel(size)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Radio Panels */}
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            {/* Card A: Join House & Save */}
+            {/* Card A: Join House & Save 20% */}
             <div 
               className={`radio-card ${purchaseModel === "subscribe" ? "active" : ""}`}
               onClick={() => setPurchaseModel("subscribe")}

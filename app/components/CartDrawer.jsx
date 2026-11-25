@@ -59,26 +59,35 @@ export default function CartDrawer() {
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-              {cart.map((item) => (
-                <div key={item.id} style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-                  <div style={{ width: "80px", height: "80px", background: "var(--bg2)", borderRadius: "10px", overflow: "hidden", border: "1px solid var(--border)" }}>
+              {cart.map((item) => {
+                const itemKey = item.cartItemId || item.id;
+                const variantMeta = [item.selectedColor, item.selectedSize].filter(Boolean).join(" · ");
+                return (
+                <div key={itemKey} style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                  <div style={{ width: "80px", height: "80px", flexShrink: 0, background: "var(--bg2)", borderRadius: "10px", overflow: "hidden", border: "1px solid var(--border)" }}>
                     <img src={item.image} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   </div>
                   <div style={{ flex: 1 }}>
                     <h4 style={{ fontFamily: "var(--font-wack)", fontSize: "0.9rem", color: "var(--text)" }}>{item.name}</h4>
+                    {variantMeta && (
+                      <p style={{ color: "var(--muted)", fontSize: "0.75rem", fontFamily: "'Space Mono', monospace", margin: "0.2rem 0" }}>
+                        {variantMeta}
+                      </p>
+                    )}
                     <p style={{ color: "var(--lime)", fontWeight: "bold" }}>{item.price}</p>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.8rem", marginTop: "0.5rem" }}>
-                      <button onClick={() => updateQuantity(item.id, -1)} style={{ background: "var(--border)", border: "none", color: "var(--text)", width: "24px", height: "24px", borderRadius: "4px", cursor: "pointer" }}>-</button>
+                      <button onClick={() => updateQuantity(itemKey, -1)} style={{ background: "var(--border)", border: "none", color: "var(--text)", width: "24px", height: "24px", borderRadius: "4px", cursor: "pointer" }}>-</button>
                       <span style={{ color: "var(--text)", fontSize: "0.9rem" }}>{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.id, 1)} style={{ background: "var(--border)", border: "none", color: "var(--text)", width: "24px", height: "24px", borderRadius: "4px", cursor: "pointer" }}>+</button>
+                      <button onClick={() => updateQuantity(itemKey, 1)} style={{ background: "var(--border)", border: "none", color: "var(--text)", width: "24px", height: "24px", borderRadius: "4px", cursor: "pointer" }}>+</button>
                     </div>
                   </div>
                   <button 
-                    onClick={() => removeFromCart(item.id)}
+                    onClick={() => removeFromCart(itemKey)}
                     style={{ background: "none", border: "none", color: "#ff4444", cursor: "pointer", fontSize: "1.2rem" }}
                   >🗑️</button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

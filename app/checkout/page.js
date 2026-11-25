@@ -7,7 +7,7 @@ import Footer from "../components/Footer";
 import { useRouter } from "next/navigation";
 
 export default function CheckoutPage() {
-  const { cart, clearCart } = useCart();
+  const { cart, clearCart, activateHouseSubscriptions } = useCart();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -35,8 +35,14 @@ export default function CheckoutPage() {
           country: 'IN' // Defaulting to India
         },
         line_items: cart.map(item => ({
-          id: item.id,
-          quantity: item.quantity
+          id: item.productId || item.id,
+          variationId: item.variationId || null,
+          quantity: item.quantity,
+          isHouseSubscription: Boolean(item.isHouseSubscription),
+          house: item.house || null,
+          selectedColor: item.selectedColor || null,
+          selectedSize: item.selectedSize || null,
+          name: item.name,
         }))
       };
 
@@ -47,6 +53,12 @@ export default function CheckoutPage() {
       });
 
       if (res.ok) {
+        const boughtHouses = cart
+          .filter(item => item.isHouseSubscription && item.house)
+          .map(item => item.house);
+        if (boughtHouses.length > 0) {
+          activateHouseSubscriptions(boughtHouses);
+        }
         clearCart();
         router.push("/thank-you");
       } else {
