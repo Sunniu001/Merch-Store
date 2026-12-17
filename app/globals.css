@@ -1,0 +1,336 @@
+@import "tailwindcss";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --lime: #a8d400;
+  --pink: #cc2fa0;
+  --sky: #00b8cc;
+  --orange: #d45500;
+  --purple: #8a5ecc;
+  --green: #00cc78;
+  --yellow: #ccb800;
+  --bg: #000000;
+  --bg2: #050505;
+  --card-bg: #0a0a0a;
+  --text: #e8e4ff;
+  --muted: #a9a9bf; /* was #555566 (2.9:1 on black); now ~8.5:1 */
+  --border: rgba(255, 255, 255, 0.08);
+  --font-wack: "Fredoka One", cursive;
+  --font-hand: "Caveat", cursive;
+  --font-fun: "Boogaloo", cursive;
+}
+
+
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-fun);
+  overflow-x: hidden;
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='20' rx='9' ry='11' fill='%23a8d400' stroke='%23000000' stroke-width='2'/%3E%3Cellipse cx='16' cy='13' rx='12' ry='9' fill='%23a8d400' stroke='%23000000' stroke-width='2'/%3E%3Cellipse cx='11' cy='12' rx='3.5' ry='4' fill='%23000000'/%3E%3Cellipse cx='21' cy='12' rx='3.5' ry='4' fill='%23000000'/%3E%3Cellipse cx='11' cy='13' rx='1.5' ry='2' fill='%238a5ecc'/%3E%3Cellipse cx='21' cy='13' rx='1.5' ry='2' fill='%2300b8cc'/%3E%3C/svg%3E")
+      16 16,
+    auto;
+}
+
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(
+      1px 1px at 12% 18%,
+      rgba(255, 255, 255, 0.4) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 33% 55%,
+      rgba(255, 255, 255, 0.3) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 55% 12%,
+      rgba(168, 212, 0, 0.4) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 70% 70%,
+      rgba(255, 255, 255, 0.25) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 88% 25%,
+      rgba(0, 184, 204, 0.3) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 22% 80%,
+      rgba(255, 255, 255, 0.35) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 48% 40%,
+      rgba(138, 94, 204, 0.4) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 78% 90%,
+      rgba(255, 255, 255, 0.25) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 92% 60%,
+      rgba(255, 255, 255, 0.3) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 5% 45%,
+      rgba(255, 255, 255, 0.25) 0%,
+      transparent 100%
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Placeholder text stays readable on dark inputs */
+::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+  opacity: 1;
+}
+[data-theme="light"] ::placeholder {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes floatAlien {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-18px) rotate(3deg);
+  }
+}
+@keyframes morph1 {
+  0%,
+  100% {
+    border-radius: 60% 40% 55% 45%/50% 60% 40% 50%;
+  }
+  50% {
+    border-radius: 40% 60% 35% 65%/60% 40% 60% 40%;
+  }
+}
+@keyframes morph2 {
+  0%,
+  100% {
+    border-radius: 40% 60% 30% 70%/60% 30% 70% 40%;
+  }
+  50% {
+    border-radius: 70% 30% 60% 40%/40% 70% 30% 60%;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.1;
+    transform: scale(0.5);
+  }
+}
+@keyframes sparklePop {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+  }
+  50% {
+    transform: scale(1.4) rotate(20deg);
+  }
+}
+@keyframes bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes floatDeco {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-14px) rotate(15deg);
+  }
+}
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================
+   GLOBAL LIGHT THEME OVERRIDES 
+   ========================================== */
+[data-theme="light"] {
+  --bg: #f9f9fb;
+  --bg2: #ffffff;
+  --card-bg: #ffffff;
+  --text: #050505;
+  --muted: #777788;
+  --border: rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="light"] body {
+  background-color: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+[data-theme="light"] body::before {
+  opacity: 0.04 !important;
+}
+
+/* Light mode header and navbar overrides */
+[data-theme="light"] header {
+  background: #ffffff !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme="light"] .nav-action-btn,
+[data-theme="light"] .nav-link-item {
+  color: #000000 !important;
+}
+
+[data-theme="light"] .nav-action-btn span {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+
+/* Stats section overrides */
+[data-theme="light"] #stats {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.1) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme="light"] .stat-card {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Products section overrides */
+[data-theme="light"] #products {
+  background: #f4f4f6 !important;
+  color: #000000 !important;
+}
+
+[data-theme="light"] .product-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme="light"] .product-card h3,
+[data-theme="light"] .product-card p,
+[data-theme="light"] .product-card .price {
+  color: #000000 !important;
+}
+
+/* SelectHouse frequencies section overrides */
+[data-theme="light"] #select-house {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.1) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme="light"] .house-grid {
+  background: #ffffff !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.1) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme="light"] .house-info-panel {
+  background: #f9f9fb !important;
+  color: #000000 !important;
+}
+
+[data-theme="light"] .house-info-panel h2,
+[data-theme="light"] .house-info-panel p {
+  color: #000000 !important;
+}
+
+[data-theme="light"] .house-tab-btn {
+  border-color: rgba(0,0,0,0.15) !important;
+  color: #666 !important;
+}
+
+[data-theme="light"] .house-tab-btn.active {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+}
+
+[data-theme="light"] .house-visual-overlay h3,
+[data-theme="light"] .house-visual-overlay span {
+  color: #ffffff !important; /* Keep titles readable over deep custom graphics */
+}
+
+/* FAQ section overrides */
+[data-theme="light"] #faq {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme="light"] .faq-item {
+  border-color: rgba(0, 0, 0, 0.12) !important;
+}
+
+[data-theme="light"] .faq-question {
+  color: #000000 !important;
+}
+
+[data-theme="light"] .faq-answer {
+  color: #333333 !important;
+}
