@@ -291,7 +291,7 @@ export default function Navbar() {
           </button>
 
           <Link
-            href="/login"
+            href="/account"
             aria-label="Account"
             style={{
               color: "#f1ebdd",
