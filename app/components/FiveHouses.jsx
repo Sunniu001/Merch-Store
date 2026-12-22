@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useCart, MEMBERSHIP_PRICING } from "../context/CartContext";
 
 const ROW_1 = [
   {
@@ -70,12 +71,38 @@ const ROW_2 = [
 ];
 
 function HouseCard({ house, isExpanded, onHover, onSelect, allowOffset }) {
+  const { addHouseSubscription, isHouseSubscribed } = useCart();
+  const [added, setAdded] = useState(false);
+
+  const isMember = isHouseSubscribed(house.key);
+  const isEarlyBird = MEMBERSHIP_PRICING.isEarlyBirdActive;
+  const activeAnnual = isEarlyBird
+    ? MEMBERSHIP_PRICING.earlyBirdAnnual
+    : MEMBERSHIP_PRICING.regularAnnual;
+  const houseTitleCase = house.key.charAt(0) + house.key.slice(1).toLowerCase();
+
+  const handleAddMembership = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isMember) return;
+    addHouseSubscription(house.key);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1600);
+  };
+
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onMouseEnter={onHover}
       onFocus={onHover}
       onClick={() => onSelect(house.key)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(house.key);
+        }
+      }}
       className={`hack-house-card ${isExpanded ? "is-expanded" : "is-compact"} ${
         allowOffset && house.offsetTop ? "has-offset" : ""
       }`}
@@ -114,20 +141,78 @@ function HouseCard({ house, isExpanded, onHover, onSelect, allowOffset }) {
             {isExpanded ? house.fullDesc : house.shortDesc}
           </p>
 
+          {/* Expanded Membership Features & Subscription Add to Cart */}
+          {isExpanded && (
+            <div
+              className="hack-house-membership"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="hack-house-sub-head">
+                <span className="hack-house-sub-label">
+                  {isMember
+                    ? "MEMBER ACTIVE ✓"
+                    : isEarlyBird
+                      ? "EARLY BIRD MEMBERSHIP"
+                      : "ANNUAL MEMBERSHIP"}
+                </span>
+                <span className="hack-house-sub-price">
+                  <strong style={{ color: "#f1ebdd" }}>
+                    ₹{activeAnnual}/{MEMBERSHIP_PRICING.billingPeriod}
+                  </strong>
+                  {isEarlyBird && (
+                    <span className="hack-house-sub-strike">
+                      ₹{MEMBERSHIP_PRICING.regularAnnual}/{MEMBERSHIP_PRICING.billingPeriod}
+                    </span>
+                  )}
+                </span>
+              </div>
+
+              <ul className="hack-house-features">
+                <li>
+                  <span style={{ color: house.color }}>✓</span>{" "}
+                  {Math.round(MEMBERSHIP_PRICING.memberDiscountRate * 100)}% discount on future purchases from House {houseTitleCase}
+                </li>
+                <li>
+                  <span style={{ color: house.color }}>✓</span> Access to applicable House member pricing on eligible drops
+                </li>
+                <li>
+                  <span style={{ color: house.color }}>✓</span> Skip, pause, and cancel where supported
+                </li>
+              </ul>
+
+              <button
+                type="button"
+                disabled={isMember}
+                onClick={handleAddMembership}
+                className="hack-house-add-btn"
+                style={{
+                  background: isMember ? "rgba(241,235,221,0.12)" : house.color,
+                  color: isMember ? "#f1ebdd" : house.badgeText,
+                  borderColor: isMember ? "rgba(241,235,221,0.25)" : house.color,
+                  cursor: isMember ? "default" : "pointer",
+                }}
+              >
+                {isMember
+                  ? `✓ ${house.key} MEMBER ACTIVE`
+                  : added
+                    ? "ADDED TO CART ✓"
+                    : `ADD ${house.key} MEMBERSHIP — ₹${activeAnnual}/YR`}
+              </button>
+            </div>
+          )}
+
           <div className="hack-house-cta">
             <span>EXPLORE HOUSE</span>
             <span className="hack-house-arrow">→</span>
           </div>
         </div>
       </div>
-    </button>
+    </div>
   );
 }
 
 export default function FiveHouses({ onSelectHouse }) {
-  // Default expanded in Row 1 is DATURA (matching the reference screenshot)
   const [activeRow1, setActiveRow1] = useState("DATURA");
-  // Row 2 expands any house on hover; resets cleanly on mouse leave
   const [activeRow2, setActiveRow2] = useState(null);
 
   const handleSelect = (houseKey) => {
@@ -185,7 +270,6 @@ export default function FiveHouses({ onSelectHouse }) {
           border-color: var(--house-color);
         }
 
-        /* Compact (vertical) state */
         .hack-house-card.is-compact {
           flex: 1 1 0%;
           flex-direction: column;
@@ -199,22 +283,20 @@ export default function FiveHouses({ onSelectHouse }) {
           flex-shrink: 0;
         }
 
-        /* Expanded (horizontal side-by-side like Datura in screenshot) */
         .hack-house-card.is-expanded {
-          flex: 1.75 1 0%;
+          flex: 1.9 1 0%;
           flex-direction: row;
           border-color: var(--house-color);
         }
 
         .hack-house-card.is-expanded .hack-house-art {
-          width: 52%;
-          min-height: 400px;
+          width: 46%;
+          min-height: 430px;
           background: #f1ebdd;
           overflow: hidden;
           flex-shrink: 0;
         }
 
-        /* Middle card subtle editorial drop in Row 2 */
         .hack-houses-row-2 .hack-house-card.has-offset:not(.is-expanded) {
           margin-top: 28px;
         }
@@ -254,8 +336,8 @@ export default function FiveHouses({ onSelectHouse }) {
         }
 
         .hack-house-card.is-expanded .hack-house-content {
-          padding: 26px 26px 22px;
-          gap: 8px;
+          padding: 24px 24px 18px;
+          gap: 7px;
         }
 
         .hack-house-meta {
@@ -263,7 +345,7 @@ export default function FiveHouses({ onSelectHouse }) {
           align-items: center;
           justify-content: space-between;
           gap: 8px;
-          margin-bottom: 6px;
+          margin-bottom: 4px;
         }
 
         .hack-house-pill {
@@ -301,20 +383,91 @@ export default function FiveHouses({ onSelectHouse }) {
           font-size: 18px;
           line-height: 1.3;
           color: rgba(241, 235, 221, 0.88);
-          margin-bottom: 4px;
+          margin-bottom: 2px;
         }
 
         .hack-house-desc {
           font-family: var(--font-sans);
           font-size: 13px;
           line-height: 19px;
+          color: #a6a29b;
+          margin-bottom: 8px;
+        }
+
+        .hack-house-membership {
+          background: rgba(23, 23, 25, 0.65);
+          border: 1px solid rgba(241, 235, 221, 0.14);
+          padding: 14px;
+          margin-top: 6px;
+          margin-bottom: 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .hack-house-sub-head {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 8px;
+          padding-bottom: 8px;
+          border-bottom: 1px solid rgba(241, 235, 221, 0.1);
+        }
+
+        .hack-house-sub-label {
+          font-family: var(--font-sans);
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 1.1px;
+          color: #eac52b;
+          text-transform: uppercase;
+        }
+
+        .hack-house-sub-price {
+          display: inline-flex;
+          align-items: baseline;
+          gap: 6px;
+          font-family: var(--font-sans);
+          font-size: 13px;
+        }
+
+        .hack-house-sub-strike {
+          font-size: 11px;
           color: #85817b;
-          margin-bottom: 14px;
+          text-decoration: line-through;
+        }
+
+        .hack-house-features {
+          list-style: none;
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+          font-family: var(--font-sans);
+          font-size: 11.5px;
+          line-height: 16px;
+          color: rgba(241, 235, 221, 0.85);
+        }
+
+        .hack-house-add-btn {
+          width: 100%;
+          border: 1px solid;
+          padding: 10px 12px;
+          font-family: var(--font-sans);
+          font-size: 10.5px;
+          font-weight: 700;
+          letter-spacing: 1.1px;
+          text-transform: uppercase;
+          transition: opacity 0.15s ease;
+        }
+
+        .hack-house-add-btn:hover:not(:disabled) {
+          opacity: 0.9;
         }
 
         .hack-house-cta {
           margin-top: auto;
-          padding-top: 14px;
+          padding-top: 12px;
           border-top: 1px solid rgba(241, 235, 221, 0.12);
           display: flex;
           align-items: center;
