@@ -1,9 +1,29 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
+
+function verifyRazorpaySignature({ razorpay_order_id, razorpay_payment_id, razorpay_signature }, keySecret) {
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !keySecret) {
+    return false;
+  }
+  const expected = crypto
+    .createHmac('sha256', keySecret)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest('hex');
+
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const actualBuf = Buffer.from(razorpay_signature, 'utf8');
+
+  if (expectedBuf.length !== actualBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(expectedBuf, actualBuf);
+}
 
 export async function POST(request) {
   const storeUrl = process.env.WC_STORE_URL;
   const consumerKey = process.env.WC_CONSUMER_KEY;
   const consumerSecret = process.env.WC_CONSUMER_SECRET;
+  const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
 
   if (!storeUrl || !consumerKey || !consumerSecret) {
     return NextResponse.json({ error: 'Missing WooCommerce credentials' }, { status: 500 });
@@ -11,7 +31,13 @@ export async function POST(request) {
 
   try {
     const body = await request.json();
-    const { billing, line_items } = body;
+    const { billing, line_items, razorpay } = body;
+
+    // Verify Razorpay payment signature before placing the order
+    const isPaymentValid = verifyRazorpaySignature(razorpay || {}, razorpaySecret);
+    if (!isPaymentValid) {
+      return NextResponse.json({ error: 'Invalid or missing Razorpay payment signature' }, { status: 400 });
+    }
 
     const physicalItems = (line_items || []).filter(
       (item) => !item.isHouseSubscription && Number.isFinite(Number(item.id))
@@ -23,25 +49,31 @@ export async function POST(request) {
       return NextResponse.json({
         id: `SUB-${Date.now()}`,
         status: 'completed',
+        payment_id: razorpay.razorpay_payment_id,
         subscriptions: subItems.map((s) => s.house),
       });
     }
 
     // WooCommerce REST API endpoint for orders
     const url = `${storeUrl}/wp-json/wc/v3/orders?consumer_key=${consumerKey}&consumer_secret=${consumerSecret}`;
-    
+
     const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        payment_method: 'bacs', // Defaulting to Direct Bank Transfer for testing
-        payment_method_title: 'Direct Bank Transfer',
-        set_paid: false,
+        payment_method: 'razorpay',
+        payment_method_title: 'Razorpay',
+        set_paid: true,
+        transaction_id: razorpay.razorpay_payment_id,
         billing: billing,
-        shipping: billing, // Using billing as shipping for simplicity
-        line_items: physicalItems.map(item => ({
+        shipping: billing,
+        meta_data: [
+          { key: 'razorpay_order_id', value: razorpay.razorpay_order_id },
+          { key: 'razorpay_payment_id', value: razorpay.razorpay_payment_id },
+        ],
+        line_items: physicalItems.map((item) => ({
           product_id: Number(item.id),
           ...(item.variationId ? { variation_id: Number(item.variationId) } : {}),
           quantity: item.quantity,
