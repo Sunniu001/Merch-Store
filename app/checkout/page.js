@@ -111,6 +111,7 @@ export default function CheckoutPage() {
                 selectedColor: item.selectedColor || null,
                 selectedSize: item.selectedSize || null,
                 name: item.name,
+                price: item.price,
               })),
               razorpay: {
                 razorpay_order_id: paymentResponse.razorpay_order_id,

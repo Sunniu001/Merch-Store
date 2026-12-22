@@ -47,6 +47,7 @@ async function fetchProductVariations(storeUrl, productId, consumerKey, consumer
         numericPrice: parseFloat(v.price || 0),
         regularPrice: v.regular_price ? `₹${v.regular_price}` : null,
         image: v.image?.src || null,
+        inStock: v.stock_status !== 'outofstock',
       };
     });
   } catch {
@@ -54,7 +55,7 @@ async function fetchProductVariations(storeUrl, productId, consumerKey, consumer
   }
 }
 
-export async function GET() {
+export async function GET(request) {
   const storeUrl = process.env.WC_STORE_URL;
   const consumerKey = process.env.WC_CONSUMER_KEY;
   const consumerSecret = process.env.WC_CONSUMER_SECRET;
@@ -64,8 +65,32 @@ export async function GET() {
   }
 
   try {
-    const url = `${storeUrl}/wp-json/wc/v3/products?consumer_key=${consumerKey}&consumer_secret=${consumerSecret}&per_page=30`;
-    console.log(`Fetching products from: ${url}`);
+    const { searchParams } = new URL(request.url);
+    const paginated = searchParams.get('paginated') === '1';
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const perPage = Math.min(50, Math.max(1, parseInt(searchParams.get('per_page') || (paginated ? '12' : '30'), 10) || 12));
+    const sortParam = searchParams.get('sort') || 'featured';
+
+    let wcOrderBy = 'date';
+    let wcOrder = 'desc';
+    if (sortParam === 'price-asc') {
+      wcOrderBy = 'price';
+      wcOrder = 'asc';
+    } else if (sortParam === 'price-desc') {
+      wcOrderBy = 'price';
+      wcOrder = 'desc';
+    } else if (sortParam === 'popularity') {
+      wcOrderBy = 'popularity';
+      wcOrder = 'desc';
+    } else if (sortParam === 'featured') {
+      wcOrderBy = 'menu_order';
+      wcOrder = 'asc';
+    } else if (sortParam === 'newest') {
+      wcOrderBy = 'date';
+      wcOrder = 'desc';
+    }
+
+    const url = `${storeUrl}/wp-json/wc/v3/products?consumer_key=${consumerKey}&consumer_secret=${consumerSecret}&per_page=${perPage}&page=${page}&orderby=${wcOrderBy}&order=${wcOrder}`;
 
     const response = await fetch(url, {
       method: 'GET',
@@ -82,14 +107,15 @@ export async function GET() {
       );
     }
 
+    const total = parseInt(response.headers.get('X-WP-Total') || '0', 10) || 0;
+    const totalPages = parseInt(response.headers.get('X-WP-TotalPages') || '1', 10) || 1;
     const products = await response.json();
-    console.log(`Successfully fetched ${products.length} products`);
 
     const mappedProducts = await Promise.all(
       products.map(async (p) => {
         const price = parseFloat(p.price || 0);
         const regularPrice = parseFloat(p.regular_price || 0);
-        const onSale = p.on_sale && price < regularPrice;
+        const onSale = Boolean(p.on_sale && regularPrice > 0 && price < regularPrice);
         const house = extractHouse(p.categories);
         const images = (p.images || []).map((img) => img.src).filter(Boolean);
         const colors = extractAttributeOptions(p.attributes, 'color');
@@ -113,6 +139,9 @@ export async function GET() {
           house: house || 'DATURA',
           price: `₹${p.price}`,
           numericPrice: price,
+          totalSales: Number(p.total_sales || 0),
+          dateCreated: p.date_created || null,
+          inStock: p.stock_status !== 'outofstock',
           was: onSale ? `₹${p.regular_price}` : null,
           saved: onSale ? `save ₹${Math.round(regularPrice - price)}` : null,
           image: images[0] || null,
@@ -121,16 +150,27 @@ export async function GET() {
           sizes,
           variations,
           emoji: '👽',
-          bg: '#0a0a0a',
+          bg: '#171719',
           rotate: '0deg',
           badge: onSale
-            ? { text: '🔥 SALE', type: 'fire' }
+            ? { text: 'SALE', type: 'fire' }
             : p.date_created && new Date() - new Date(p.date_created) < 7 * 24 * 60 * 60 * 1000
-              ? { text: '✨ NEW', type: 'new' }
+              ? { text: 'NEW', type: 'new' }
               : null,
         };
       })
     );
+
+    if (paginated) {
+      return NextResponse.json({
+        products: mappedProducts,
+        page,
+        perPage,
+        total: total || mappedProducts.length,
+        totalPages,
+        hasMore: page < totalPages,
+      });
+    }
 
     return NextResponse.json(mappedProducts);
   } catch (error) {

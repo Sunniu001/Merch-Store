@@ -54,12 +54,19 @@ export async function GET(request, { params }) {
               const sizeAttr = v.attributes?.find(
                 (a) => (a.name || '').toLowerCase().includes('size') || (a.slug || '').toLowerCase().includes('size')
               );
+              const vPrice = parseFloat(v.price || 0);
+              const vReg = parseFloat(v.regular_price || 0);
               return {
                 id: v.id,
+                sku: v.sku || null,
                 color: colorAttr?.option || null,
                 size: sizeAttr?.option || null,
                 price: v.price ? `₹${v.price}` : null,
-                regularPrice: v.regular_price ? `₹${v.regular_price}` : null,
+                numericPrice: vPrice,
+                regularPrice: v.regular_price && v.on_sale && vPrice < vReg ? `₹${v.regular_price}` : null,
+                onSale: Boolean(v.on_sale && vPrice < vReg),
+                stockStatus: v.stock_status || 'instock',
+                inStock: v.stock_status !== 'outofstock',
                 image: v.image?.src || null,
               };
             });
@@ -72,7 +79,7 @@ export async function GET(request, { params }) {
 
     const price = parseFloat(p.price || 0);
     const regularPrice = parseFloat(p.regular_price || 0);
-    const onSale = p.on_sale && price < regularPrice;
+    const onSale = Boolean(p.on_sale && regularPrice > 0 && price < regularPrice);
     const house = extractHouse(p.categories);
     const displayCategory =
       p.categories?.find((c) => !HOUSES.includes((c.name || '').toUpperCase().trim()))?.name ||
@@ -81,22 +88,30 @@ export async function GET(request, { params }) {
 
     const mappedProduct = {
       id: p.id,
+      sku: p.sku || null,
       name: p.name,
-      description: p.description,
-      short_description: p.short_description,
+      description: p.description || '',
+      short_description: p.short_description || '',
       type: displayCategory,
+      categories: (p.categories || []).map((c) => c.name).filter(Boolean),
       house,
       price: `₹${p.price}`,
+      numericPrice: price,
       was: onSale ? `₹${p.regular_price}` : null,
       saved: onSale ? `save ₹${Math.round(regularPrice - price)}` : null,
+      onSale,
+      taxStatus: p.tax_status || 'taxable',
+      stockStatus: p.stock_status || 'instock',
+      stockQuantity: p.stock_quantity ?? null,
+      inStock: p.stock_status !== 'outofstock',
       image: p.images?.[0]?.src || null,
       images: (p.images || []).map((img) => img.src).filter(Boolean),
       colors: extractAttributeOptions(p.attributes, 'color'),
       sizes: extractAttributeOptions(p.attributes, 'size'),
       variations,
       emoji: '👽',
-      bg: '#0a0a0a',
-      badge: onSale ? { text: '🔥 SALE', type: 'fire' } : null,
+      bg: '#171719',
+      badge: onSale ? { text: 'SALE', type: 'fire' } : null,
       attributes: p.attributes || [],
     };
 

@@ -85,8 +85,8 @@ export async function POST(request) {
         ...(subItems.length > 0
           ? {
               fee_lines: subItems.map((s) => ({
-                name: s.name || `${s.house} House Subscription`,
-                total: '299',
+                name: s.name || `${s.house} House Annual Membership`,
+                total: String(parseFloat(String(s.price || '249').replace(/[^\d.]/g, '')) || 249),
               })),
             }
           : {}),
