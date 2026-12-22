@@ -96,11 +96,11 @@ export default function Footer() {
           <div>
             <h4 style={headingStyle}>FIVE HOUSES</h4>
             <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-              <li><Link href="/#five-houses" style={linkStyle}>Datura</Link></li>
-              <li><Link href="/#five-houses" style={linkStyle}>Iboga</Link></li>
-              <li><Link href="/#five-houses" style={linkStyle}>Peyote</Link></li>
-              <li><Link href="/#five-houses" style={linkStyle}>Ayahuasca</Link></li>
-              <li><Link href="/#five-houses" style={linkStyle}>Kava</Link></li>
+              <li><Link href="/houses/datura" style={linkStyle}>Datura</Link></li>
+              <li><Link href="/houses/iboga" style={linkStyle}>Iboga</Link></li>
+              <li><Link href="/houses/peyote" style={linkStyle}>Peyote</Link></li>
+              <li><Link href="/houses/ayahuasca" style={linkStyle}>Ayahuasca</Link></li>
+              <li><Link href="/houses/kava" style={linkStyle}>Kava</Link></li>
             </ul>
           </div>
 

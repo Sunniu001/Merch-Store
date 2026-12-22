@@ -87,7 +87,7 @@ export default function HouseAffiliationBanner({ houseKey, houseCfg }) {
             </p>
 
             <Link
-              href="/#five-houses"
+              href={`/houses/${houseKey.toLowerCase()}`}
               style={{
                 display: "inline-block",
                 color: "#f1ebdd",

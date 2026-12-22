@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useCart, MEMBERSHIP_PRICING } from "../context/CartContext";
 
 const ROW_1 = [
@@ -212,10 +213,22 @@ function HouseCard({ house, isExpanded, onHover, onSelect, allowOffset }) {
 }
 
 export default function FiveHouses({ onSelectHouse }) {
+  const router = useRouter();
   const [activeRow1, setActiveRow1] = useState("DATURA");
   const [activeRow2, setActiveRow2] = useState(null);
 
   const handleSelect = (houseKey) => {
+    const routes = {
+      DATURA: "/houses/datura",
+      IBOGA: "/houses/iboga",
+      PEYOTE: "/houses/peyote",
+      AYAHUASCA: "/houses/ayahuasca",
+      KAVA: "/houses/kava",
+    };
+    if (routes[houseKey]) {
+      router.push(routes[houseKey]);
+      return;
+    }
     if (onSelectHouse) onSelectHouse(houseKey);
     document.getElementById("new-arrivals")?.scrollIntoView({ behavior: "smooth" });
   };

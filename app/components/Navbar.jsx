@@ -50,13 +50,22 @@ const NAV_LINKS = [
   { href: "/shop", label: "SHOP" },
   { href: "/#new-arrivals", label: "NEW ARRIVALS" },
   { href: "/#featured-collection", label: "COLLECTIONS" },
-  { href: "/#five-houses", label: "FIVE HOUSES" },
+  { href: "/#five-houses", label: "FIVE HOUSES", hasDropdown: true },
+];
+
+const HOUSE_LINKS = [
+  { href: "/houses/datura", label: "DATURA", color: "#1858d4", role: "Philosophers" },
+  { href: "/houses/iboga", label: "IBOGA", color: "#9638c8", role: "Dreamers" },
+  { href: "/houses/peyote", label: "PEYOTE", color: "#eac52b", role: "Optimists" },
+  { href: "/houses/ayahuasca", label: "AYAHUASCA", color: "#319d46", role: "Stewards" },
+  { href: "/houses/kava", label: "KAVA", color: "#d83b36", role: "Adventurers" },
 ];
 
 export default function Navbar() {
   const { cart, setIsCartOpen } = useCart();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [housesOpen, setHousesOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [products, setProducts] = useState([]);
@@ -167,26 +176,99 @@ export default function Navbar() {
 
         {/* Center: Primary Navigation */}
         <nav className="hack-nav-links" aria-label="Primary navigation">
-          {NAV_LINKS.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              style={{
-                color: "#f1ebdd",
-                textDecoration: "none",
-                fontFamily: "var(--font-mono)",
-                fontSize: "0.68rem",
-                fontWeight: 700,
-                letterSpacing: "0.1em",
-                opacity: 0.9,
-                transition: "opacity 0.15s ease",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
-              onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.9")}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((item) =>
+            item.hasDropdown ? (
+              <div
+                key={item.label}
+                style={{ position: "relative" }}
+                onMouseEnter={() => setHousesOpen(true)}
+                onMouseLeave={() => setHousesOpen(false)}
+              >
+                <Link
+                  href={item.href}
+                  style={{
+                    color: "#f1ebdd",
+                    textDecoration: "none",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: "0.68rem",
+                    fontWeight: 700,
+                    letterSpacing: "0.1em",
+                    opacity: 0.9,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                  }}
+                >
+                  {item.label} ▾
+                </Link>
+                {housesOpen && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "100%",
+                      left: "50%",
+                      transform: "translateX(-50%)",
+                      paddingTop: "12px",
+                      zIndex: 250,
+                    }}
+                  >
+                    <div
+                      style={{
+                        background: "#171719",
+                        border: "1px solid rgba(241, 235, 221, 0.18)",
+                        minWidth: "210px",
+                        padding: "6px 0",
+                      }}
+                    >
+                      {HOUSE_LINKS.map((h) => (
+                        <Link
+                          key={h.label}
+                          href={h.href}
+                          onClick={() => setHousesOpen(false)}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "12px",
+                            padding: "9px 14px",
+                            textDecoration: "none",
+                            color: "#f1ebdd",
+                            borderLeft: `3px solid ${h.color}`,
+                            fontFamily: "var(--font-sans)",
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            letterSpacing: "1px",
+                          }}
+                        >
+                          <span>{h.label}</span>
+                          <span style={{ fontSize: "10px", color: "#85817b", fontWeight: 400 }}>{h.role}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                key={item.label}
+                href={item.href}
+                style={{
+                  color: "#f1ebdd",
+                  textDecoration: "none",
+                  fontFamily: "var(--font-mono)",
+                  fontSize: "0.68rem",
+                  fontWeight: 700,
+                  letterSpacing: "0.1em",
+                  opacity: 0.9,
+                  transition: "opacity 0.15s ease",
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
+                onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.9")}
+              >
+                {item.label}
+              </Link>
+            )
+          )}
         </nav>
 
         {/* Right: Search, Account, Bag */}
